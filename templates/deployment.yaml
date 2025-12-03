@@ -24,20 +24,23 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: 
-            - python
-            - -m
             - flower
-          args:
-            {{- if .Values.addr }}   
-            - --address={{ .Values.addr }}
+          env:
+            - name: FLOWER_BASIC_AUTH
+              value: ""
+            - name: FLOWER_PORT
+              value: "{{ .Values.applicationPort }}"
+            - name: FLOWER_ADDRESS
+              value: {{ .Values.addr | default "0.0.0.0" | quote }}
+            - name: CELERY_BROKER_URL
+              value: {{ required "required" .Values.celery.broker | quote }}
+            {{- if .Values.celery.broker_api }}
+            - name: FLOWER_BROKER_API
+              value: {{ .Values.celery.broker_api | quote }}
             {{- end }}
-            - --port={{ .Values.applicationPort }}
-            - --broker={{ required "required" .Values.celery.broker}}
-            {{- if .Values.celery.broker_api }}   
-            - --broker_api={{ .Values.celery.broker_api }}
-            {{- end }}
-            {{- if .Values.celery.result_backend }}   
-            - --result_backend={{ .Values.celery.result_backend }}
+            {{- if .Values.celery.result_backend }}
+            - name: CELERY_RESULT_BACKEND
+              value: {{ .Values.celery.result_backend | quote }}
             {{- end }}
           envFrom:
             - configMapRef:
